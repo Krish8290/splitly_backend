@@ -199,8 +199,8 @@ Tests run against a separate test database. Key areas covered:
 The app is containerized and deployed on **<Render>**.
 
 ```bash
-docker build -t splitly-backend .
-docker run -p 8000:8000 --env-file .env splitly-backend
+docker build -t splitly_backend .
+docker run -p 8000:8000 --env-file .env splitly_backend
 ```
 
 ## Roadmap
@@ -208,12 +208,6 @@ docker run -p 8000:8000 --env-file .env splitly-backend
 - [x] JWT authentication
 - [x] Groups, expenses and splits
 - [x] Balances and debt simplification
-- [ ] Push notifications via FCM
-- [ ] WebSocket live balance updates
-- [ ] Receipt image upload
-- [ ] CSV / PDF export
-- [ ] Redis caching and rate limiting
-- [ ] Idempotency keys for safe request retries
 
 
 ## Author
