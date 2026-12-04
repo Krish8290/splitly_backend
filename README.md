@@ -6,9 +6,6 @@ REST API for **Splitly**, a group expense-splitting app (think Splitwise). Built
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
 
-> **Live API docs:** `https://<your-deployed-url>/docs`
-> **Android app repo:** `https://github.com/<your-username>/splitly-android`
-
 ---
 
 ## Features
@@ -65,8 +62,8 @@ splitly-backend/
 ### Option 1: Docker (recommended)
 
 ```bash
-git clone https://github.com/<your-username>/splitly-backend.git
-cd splitly-backend
+git clone https://github.com/Krish8290/splitly_backend.git
+cd splitly_backend
 cp .env.example .env
 docker compose up --build
 ```
@@ -76,8 +73,8 @@ The API runs at `http://localhost:8000` and the interactive docs at `http://loca
 ### Option 2: Run locally
 
 ```bash
-git clone https://github.com/<your-username>/splitly-backend.git
-cd splitly-backend
+git clone https://github.com/Krish8290/splitly_backend.git
+cd splitly_backend
 
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -134,4 +131,92 @@ Base path: `/api/v1`. Full interactive documentation is available at `/docs` (Sw
 
 ```bash
 curl -X POST http://localhost:8000/api/v1/groups/1/expenses \
-  -H "Authorization: Bearer
+  -H "Authorization: Bearer <access_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "description": "Dinner",
+        "amount_cents": 90000,
+        "paid_by": 1,
+        "split_between": [1, 2, 3]
+      }'
+```
+
+### Error format
+
+```json
+{
+  "error": {
+    "code": "EXPENSE_NOT_FOUND",
+    "message": "Expense 42 does not exist in this group"
+  }
+}
+```
+
+## Design Notes
+
+**Money as integer cents.** Floats cause rounding errors, so amounts are stored as `BIGINT` cents. Equal splits distribute the remainder so shares always add up exactly (for example, 1000 split three ways is 334 + 333 + 333).
+
+**Balances are derived, not stored.**
+
+```
+net = paid - owed_shares + settlements_sent - settlements_received
+```
+
+A positive net means others owe that member; a negative net means they owe others. The nets in a group always sum to zero, which is covered by a test.
+
+**Debt simplification.** Members are split into creditors and debtors, and the largest debtor repeatedly pays the largest creditor until everything is settled. This greatly reduces the number of transactions compared with settling each expense individually.
+
+**Transactions.** Creating an expense and its splits happens in a single database transaction, so either everything is saved or nothing is.
+
+**Performance.** Foreign keys used in filters and joins are indexed, and list endpoints use eager loading (`selectinload` / `joinedload`) to avoid N+1 queries.
+
+## Database Migrations
+
+```bash
+alembic revision --autogenerate -m "describe your change"   # create a migration
+alembic upgrade head                                        # apply
+alembic downgrade -1                                        # roll back one step
+```
+
+Always review the generated migration file before applying it.
+
+## Testing
+
+```bash
+pytest -v
+pytest --cov=app          # with coverage
+```
+
+Tests run against a separate test database. Key areas covered:
+
+- Equal and custom split calculation
+- Balance calculation (net balances sum to zero)
+- Debt simplification
+- Auth flow and permission checks (only members can access a group)
+
+## Deployment
+
+The app is containerized and deployed on **<Render>**.
+
+```bash
+docker build -t splitly-backend .
+docker run -p 8000:8000 --env-file .env splitly-backend
+```
+
+## Roadmap
+
+- [x] JWT authentication
+- [x] Groups, expenses and splits
+- [x] Balances and debt simplification
+- [ ] Push notifications via FCM
+- [ ] WebSocket live balance updates
+- [ ] Receipt image upload
+- [ ] CSV / PDF export
+- [ ] Redis caching and rate limiting
+- [ ] Idempotency keys for safe request retries
+
+
+## Author
+
+**<Your Name>**
+GitHub: [@Krish8290](https://github.com/Krish8290) 
